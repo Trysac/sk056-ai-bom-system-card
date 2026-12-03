@@ -2,30 +2,27 @@
 
 ## Purpose
 
-`Trysac.AiBomSystemCard` is a small, dependency-free .NET library: Inventory models, datasets, providers and limits of an AI system from repo files and write an auditable AI-BOM and system card. Reads files only; never reads environment variables or secrets
+`Trysac.AiBomSystemCard` is a .NET 10 library with no runtime dependencies. It inventories models, datasets, providers and limits of an AI system from repository files and writes an AI-BOM and a system card as JSON or Markdown.
 
 ## Shape
 
 ```text
-caller code --> namespace Trysac.AiBomSystemCard (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
+Cli.Run ---> Scanner        (walks a directory, reads text files)
+        ---> AibomYaml     (parses the aibom.yaml subset)
+        ---> Rules         (SK056-R01 to R07)
+        ---> Report        (JSON via Utf8JsonWriter, Markdown)
 ```
 
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
+- **Public API**: every `public` type and member of the assembly. `internal` helpers may change without notice.
+- **Components**: `Cli` (argument parsing, dispatch, file loading with a size check); `Scanner` (directory walk, regex detection, key names of environment example files); `AibomYaml` (line parser); `Rules` (rule catalogue and checks); `Report` (renderers); `Text` (normalization); `Models` (records `Component`, `AibomDocument`, `Finding`, `RuleInfo`).
+- **Errors**: `AibomException` carries a `Code`; `BlankInputException` derives from `ArgumentException`; null arguments throw `ArgumentNullException`. Library code writes only to the `TextWriter` arguments of `Cli.Run` and never exits the process.
+- **Side effects**: the library reads files (`Scanner`, `Cli` file loading). It never reads environment variables, opens network connections or starts processes.
+- **Determinism**: directory entries and findings are sorted with ordinal comparison, so repeated runs produce identical output.
 
 ## Quality contract
 
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
+The test project is `tests/Library.Tests.csproj`. See [TESTING.md](TESTING.md).
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+No ADR files are present in this repository. Two deliberate deviations from a conventional tool are visible in the code: the command line is exposed as the `Cli.Run` API instead of an executable entry point, and the model and provider patterns are C# data in `Scanner.cs` (data only, never executed).

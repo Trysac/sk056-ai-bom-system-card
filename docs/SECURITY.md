@@ -2,26 +2,29 @@
 
 ## Threat model
 
-`Trysac.AiBomSystemCard` is a pure library without I/O. The main risks are:
+`Trysac.AiBomSystemCard` reads files and writes text. It does not use the network, start processes, read environment variables or deserialize binary data.
 
-- **Supply chain**: a compromised NuGet package, SDK or CI action. Mitigation: base class library
-  only, every package pinned to an exact version with a committed `packages.lock.json` restored in
-  locked mode, `dotnet list package --vulnerable` (the NuGet advisory database) and OSV-Scanner over
-  the lock files in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions, the SDK pinned in `global.json`.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS validation.
-  Mitigation: the .NET analyzers (`latest-recommended`, including the security rules) and nullable
-  warnings as errors, and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep`
-  ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `BinaryFormatter`;
-  never start a shell with untrusted data.
+### Defended
+
+- **Environment and secrets**: the code never calls environment APIs. `.env.example`, `.env.sample` and `.env.template` files are read only to match key names; their values are never printed.
+- **Execution**: analysed code is never executed. Detection patterns are data in `Scanner.cs`.
+- **Resource exhaustion**: scan stops at 5,000 files, 512 KiB per file and depth 12; `AibomYaml.Parse` rejects more than 1,048,576 characters or 500 components; the CLI rejects aibom.yaml files above 4 MiB; regular expressions time out after 1 second.
+- **Links**: symbolic-linked directories are not followed.
+- **Output encoding**: JSON is written with `Utf8JsonWriter`; Markdown table cells escape the pipe character.
+- **Long input**: names echoed in messages and error text are clipped to 100 characters.
+- **Determinism**: directory entries and findings are sorted, so output is stable across runs.
+
+### Not defended
+
+- **Symbolic links to files** are read; only directory links are skipped.
+- **Sensitive names in source files**: model, provider and dataset names matched in any scanned line are printed. Dataset names from `load_dataset(...)` are printed up to 200 characters, and `scan` JSON output does not clip component names.
+- **Markdown injection**: values from aibom.yaml are written to Markdown unescaped except for pipes, so Markdown syntax in those values changes the rendering.
+- **Incomplete inventory**: when a limit is reached the scan stops silently, so components can be missing.
+- **False positives and negatives**: names are not verified against the real provider or dataset; the inventory is a heuristic.
+- **Supply chain**: the library has no runtime dependencies; test packages are pinned in `tests/packages.lock.json`. This repository configures no vulnerability, secret or static analysis scanning.
 
 ## Publishing
 
-Releases are git tags; publishing to nuget.org needs an account and an API key, which are never
-stored in the repository.
+This repository contains no publishing workflow, and no API keys are stored in it.
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+To report a vulnerability, contact the package author named in the package metadata (Miguel Gomez). This repository defines no further reporting process.

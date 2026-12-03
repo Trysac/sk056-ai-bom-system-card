@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add the aibom CLI (`scan`, `card`, `check`, `rules`) with rules SK056-R01 to R07, JSON and Markdown output, a lite skill and a pro pack.
 - Initial project structure from the factory utility template.
