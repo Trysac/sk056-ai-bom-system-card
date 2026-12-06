@@ -1,6 +1,8 @@
 ---
 name: ai-bom-system-card
 description: "Inventory models, datasets, providers and limits of an AI system from repo files and write an auditable AI-BOM and system card. Reads files only; never reads environment variables or secrets. Use when listing the models and providers a project uses or drafting its system card."
+metadata:
+  version: "1.0.0"
 ---
 
 # AI-BOM and system card (lite)
@@ -11,6 +13,14 @@ description: "Inventory models, datasets, providers and limits of an AI system f
 - "Which models and providers do we use?"
 - "Write the system card."
 - Files with model names, `requirements`, `package.json` or `.env.example`.
+
+## When NOT to use
+
+- Models or providers configured only through environment variables or a secrets store: the scan never reads those, so list them by hand.
+- Software dependency inventories (SBOM) for non-AI packages: use an SBOM generator such as Syft.
+- Checking that the listed packages exist: use hallucinated-dependency-check.
+- Legal classification of the system: use eu-ai-act-classification-dossier with the inventory as input.
+- Measuring model quality for the card: run skill-evals and cite its results; this skill does not evaluate models.
 
 ## Agent flow
 
