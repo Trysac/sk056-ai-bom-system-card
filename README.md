@@ -5,10 +5,10 @@ Inventory the models, datasets, providers and limits of an AI system from reposi
 ## Install
 
 ```sh
-dotnet add package Trysac.AiBomSystemCard
+dotnet add <your-project>.csproj reference sk056-ai-bom-system-card/src/Library.csproj
 ```
 
-Targets .NET 10 (`net10.0`) and has no runtime dependencies. The package is a library: `Cli.Run` implements the `aibom` commands, so a console project that forwards its arguments to `Cli.Run` produces an executable.
+The NuGet package is not published yet, so clone this repository and reference the project. Targets .NET 10 (`net10.0`) and has no runtime dependencies. The package is a library: `Cli.Run` implements the `aibom` commands, so a console project that forwards its arguments to `Cli.Run` produces an executable. To use it in an agent, copy the folder `skill/ai-bom-system-card/` to where it looks for skills (Claude Code: `~/.claude/skills/`), start a new session and ask for the task ("Make the AI-BOM of this project.") or call `/ai-bom-system-card`.
 
 ## Usage
 
